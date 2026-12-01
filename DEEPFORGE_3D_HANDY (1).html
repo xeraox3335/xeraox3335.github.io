@@ -1,0 +1,161 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>DEEPFORGE — 3D PC Prototype</title>
+<style>
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#020b13;color:#e8f7ff;font-family:Inter,Segoe UI,Arial,sans-serif}
+#game{position:fixed;inset:0}canvas{display:block}
+#vignette{position:fixed;inset:0;pointer-events:none;background:radial-gradient(ellipse at center,transparent 35%,rgba(0,7,15,.55) 100%)}
+#top{position:fixed;left:22px;right:22px;top:17px;display:flex;justify-content:space-between;align-items:flex-start;pointer-events:none;text-shadow:0 2px 12px #000}
+.brand{font-weight:900;letter-spacing:5px;font-size:23px}.brand small{display:block;font-size:9px;letter-spacing:2px;color:#7eb9ce;margin-top:4px}
+.pill{border:1px solid #5cc5dd66;background:#061b29bb;padding:9px 13px;border-radius:8px;font-size:11px;letter-spacing:1.3px;color:#bceeff;backdrop-filter:blur(8px)}
+#left{position:fixed;left:22px;top:105px;width:210px;pointer-events:none}
+.panel{background:linear-gradient(135deg,#061a29d9,#07121ed9);border:1px solid #3d8ba455;border-radius:10px;padding:12px 14px;margin-bottom:9px;box-shadow:0 8px 30px #0005;backdrop-filter:blur(8px)}
+.label{font-size:9px;letter-spacing:1.7px;color:#77aabd}.value{font-size:22px;font-weight:750;margin-top:3px}.bar{height:5px;background:#1a3b4b;border-radius:8px;margin-top:8px;overflow:hidden}.bar i{display:block;height:100%;background:linear-gradient(90deg,#2c8eae,#73eaff);width:100%;transition:width .2s}
+#right{position:fixed;right:22px;top:105px;width:205px;pointer-events:none}
+#map{width:100%;height:auto;display:block;margin-top:7px}
+#bottom{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);display:flex;gap:8px;align-items:center;pointer-events:none}
+.key{border:1px solid #70b8ce66;background:#061b29c9;border-radius:6px;padding:8px 10px;font-size:10px;color:#d9f7ff;white-space:nowrap;backdrop-filter:blur(8px)}
+#reticle{position:fixed;left:50%;top:50%;width:30px;height:30px;transform:translate(-50%,-50%);pointer-events:none}
+#reticle:before,#reticle:after{content:"";position:absolute;background:#b9f4ff;box-shadow:0 0 8px #61dfff}
+#reticle:before{width:1px;height:26px;left:14px;top:2px}#reticle:after{height:1px;width:26px;left:2px;top:14px}
+#reticle b{position:absolute;width:5px;height:5px;border:1px solid #b9f4ff;border-radius:50%;left:12px;top:12px}
+#message{position:fixed;bottom:66px;left:50%;transform:translateX(-50%);padding:9px 16px;border:1px solid #4d9bb466;background:#061a28cc;border-radius:7px;color:#c5eaf5;font-size:12px;max-width:90%;text-align:center;pointer-events:none}
+#overlay{position:fixed;inset:0;display:grid;place-items:center;background:linear-gradient(135deg,#03101bdc,#041a2bdc);z-index:5}
+.modal{width:min(540px,calc(100% - 32px));padding:32px;border:1px solid #4a9ebc88;border-radius:18px;background:linear-gradient(145deg,#0b2a3c,#06131f);box-shadow:0 25px 100px #000b;text-align:center}
+.modal h1{font-size:34px;letter-spacing:7px;margin:0;color:#e7faff}.modal p{color:#a7c7d5;line-height:1.65;font-size:14px}
+button{border:1px solid #8ceaff;background:linear-gradient(100deg,#12617b,#1684a0);color:white;font-weight:800;letter-spacing:1.5px;border-radius:8px;padding:14px 24px;cursor:pointer;margin-top:10px}
+button:hover{filter:brightness(1.2)}
+.note{font-size:10px!important;color:#789cab!important}
+#toast{position:fixed;right:22px;bottom:20px;color:#9bc6d5;font-size:10px;pointer-events:none}
+@media(max-width:700px){
+  #left{top:76px;width:clamp(112px,31vw,150px);left:8px}
+  .panel{padding:7px;margin-bottom:5px;border-radius:7px}
+  .label{font-size:7px;letter-spacing:1px}
+  .value{font-size:15px;margin-top:2px}
+  .bar{height:4px;margin-top:5px}
+  #right{right:8px;top:76px;width:clamp(108px,29vw,140px)}
+  #map{margin-top:4px}
+  .brand{font-size:15px;letter-spacing:3px}
+  .brand small{font-size:7px;letter-spacing:1px}
+  #top{left:10px;right:10px;top:10px}
+  .pill{font-size:8px;padding:6px 8px}
+  #bottom{display:none}
+  #message{bottom:116px;font-size:10px;max-width:84%}
+  #toast{display:none}
+  .modal{padding:22px 18px}
+  .modal h1{font-size:27px;letter-spacing:4px}
+  .modal p{font-size:12px}
+  #mobileControls{display:block}
+}
+#mobileControls{display:none;position:fixed;inset:0;z-index:3;pointer-events:none;touch-action:none}
+#lookZone{position:absolute;right:0;top:22%;bottom:22%;width:52%;pointer-events:auto;touch-action:none}
+#stickBase{position:absolute;left:22px;bottom:25px;width:116px;height:116px;border:2px solid #8ceaff88;border-radius:50%;background:#06263888;pointer-events:auto;touch-action:none}
+#stickKnob{position:absolute;left:34px;top:34px;width:44px;height:44px;border-radius:50%;background:#65dff4aa;border:2px solid #c4f7ff;box-shadow:0 0 18px #36c7e866}
+.mobileBtn{position:absolute;pointer-events:auto;touch-action:none;user-select:none;-webkit-user-select:none;border:1px solid #8ceaffaa;border-radius:50%;background:#07334dcc;color:#e8faff;font-weight:800;display:grid;place-items:center;box-shadow:0 4px 18px #0008}
+#fireBtn{right:22px;bottom:34px;width:78px;height:78px;background:#12617bcc}
+#coolBtn{right:110px;bottom:115px;width:52px;height:52px;font-size:11px}
+#escortBtn{right:28px;bottom:132px;width:52px;height:52px;font-size:11px}
+#pauseBtn{right:12px;top:70px;width:38px;height:38px;font-size:12px}
+@media(hover:none) and (pointer:coarse){#mobileControls{display:block}}
+</style>
+<script type="importmap">
+{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}
+</script>
+</head>
+<body>
+<div id="game"></div><div id="vignette"></div>
+<div id="top"><div class="brand">DEEPFORGE<small>DEEP OCEAN COMBAT SYSTEMS · 3D BUILD 0.3</small></div><div class="pill" id="status">SYSTEM STANDBY</div></div>
+<div id="left">
+ <div class="panel"><div class="label">HULL INTEGRITY</div><div class="value" id="hullTxt">100%</div><div class="bar"><i id="hullBar"></i></div></div>
+ <div class="panel"><div class="label">REACTOR CORE · COOLING CYCLE</div><div class="value" id="timer">03:17</div><div class="bar"><i id="reactorBar"></i></div></div>
+ <div class="panel"><div class="label">ENERGY RESERVE</div><div class="value" id="energyTxt">100%</div><div class="bar"><i id="energyBar"></i></div></div>
+</div>
+<div id="right">
+ <div class="panel"><div class="label">TACTICAL OVERVIEW</div><canvas id="map" width="220" height="160"></canvas></div>
+ <div class="panel"><div class="label">COMBAT RECORD</div><div class="value"><span id="kills">00</span> <span style="font-size:10px;color:#7da9ba">CONTACTS CLEARED</span></div><div class="label" style="margin-top:9px">TERRITORIES SECURED</div><div class="value" id="territories">01 / 09</div><div class="label" style="margin-top:9px">ESCORT SUBS</div><div class="value" id="escorts" style="font-size:15px">LOCKED</div></div>
+</div>
+<div id="reticle"><b></b></div><div id="message">Warte auf Einsatzbefehl.</div>
+<div id="bottom"><div class="key">WASD · MOVE</div><div class="key">MOUSE · LOOK</div><div class="key">CLICK / SPACE · FIRE</div><div class="key">E · COOL REACTOR</div><div class="key">Q · ESCORT SUBS</div><div class="key">ESC · PAUSE</div></div>
+<div id="toast">3D scene runs in a modern browser · Internet connection required for Three.js</div>
+<div id="mobileControls" aria-label="Touch-Steuerung">
+  <div id="lookZone" aria-label="Zum Umsehen ziehen"></div>
+  <div id="stickBase"><div id="stickKnob"></div></div>
+  <div class="mobileBtn" id="fireBtn">FEUER</div>
+  <div class="mobileBtn" id="coolBtn">KÜHLEN</div>
+  <div class="mobileBtn" id="escortBtn">ESKORTE</div>
+  <div class="mobileBtn" id="pauseBtn">Ⅱ</div>
+</div>
+<div id="overlay"><div class="modal"><h1>DEEPFORGE</h1><p>Willkommen an Bord des Haupt-U-Boots.<br>Erkunde die Tiefsee, sichere dein Gebiet und halte den Reaktor stabil.<br><br><b>3D-FIRST-PERSON PROTOTYPE</b></p><button id="start">DIVE INTO BATTLE</button><p class="note">WASD bewegen · Maus umsehen · Linksklick oder Leertaste feuern · E kühlt den Reaktor · Q ruft Begleiter ab 3 Abschüssen</p></div></div>
+<script type="module">
+import * as THREE from 'three';
+const root=document.getElementById('game');
+const scene=new THREE.Scene();scene.background=new THREE.Color(0x031522);scene.fog=new THREE.FogExp2(0x06243a,.0085);
+const camera=new THREE.PerspectiveCamera(76,innerWidth/innerHeight,.1,1800);camera.position.set(0,2.1,0);
+const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setSize(innerWidth,innerHeight);renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.15;root.appendChild(renderer.domElement);
+scene.add(new THREE.HemisphereLight(0x8ddcff,0x03101b,1.1));
+const keyLight=new THREE.DirectionalLight(0x6abbdc,1.6);keyLight.position.set(-80,120,40);scene.add(keyLight);
+const blueLight=new THREE.PointLight(0x1c9cc7,18,150);blueLight.position.set(0,12,-20);scene.add(blueLight);
+const seabed=new THREE.Mesh(new THREE.PlaneGeometry(2000,2000,80,80),new THREE.MeshStandardMaterial({color:0x102c38,roughness:1}));seabed.rotation.x=-Math.PI/2;seabed.position.y=-85;scene.add(seabed);
+const grid=new THREE.GridHelper(1800,90,0x17465b,0x103246);grid.position.y=-84.7;scene.add(grid);
+// water particles
+const particleN=1600,positions=new Float32Array(particleN*3);for(let i=0;i<particleN;i++){positions[i*3]=(Math.random()-.5)*1000;positions[i*3+1]=(Math.random()-.5)*260;positions[i*3+2]=-Math.random()*1000}
+const pgeo=new THREE.BufferGeometry();pgeo.setAttribute('position',new THREE.BufferAttribute(positions,3));const pmat=new THREE.PointsMaterial({color:0x8bd8ef,size:1.3,transparent:true,opacity:.48});scene.add(new THREE.Points(pgeo,pmat));
+// distant rock formations
+for(let i=0;i<75;i++){const h=10+Math.random()*45,r=8+Math.random()*22;const rock=new THREE.Mesh(new THREE.DodecahedronGeometry(r,1),new THREE.MeshStandardMaterial({color:new THREE.Color().setHSL(.52+Math.random()*.06,.3,.12+Math.random()*.08),roughness:1}));rock.position.set((Math.random()-.5)*900,-85+h/2,-Math.random()*900);rock.scale.y=h/r;scene.add(rock)}
+function makeSub(color=0x9aaeb9,scale=1){const g=new THREE.Group();const metal=new THREE.MeshStandardMaterial({color,metalness:.78,roughness:.3});const dark=new THREE.MeshStandardMaterial({color:0x183744,metalness:.7,roughness:.38});const glow=new THREE.MeshStandardMaterial({color:0x42d9ff,emissive:0x087ca0,emissiveIntensity:2,metalness:.3});
+const hull=new THREE.Mesh(new THREE.CapsuleGeometry(2.4,13,8,20),metal);hull.rotation.z=Math.PI/2;hull.scale.set(.85,.78,1);g.add(hull);
+const nose=new THREE.Mesh(new THREE.SphereGeometry(2.1,24,16),metal);nose.position.x=8; nose.scale.set(1.3,.8,.8);g.add(nose);
+const tower=new THREE.Mesh(new THREE.BoxGeometry(3.2,2.2,3.8),dark);tower.position.set(-1.5,2,0);g.add(tower);
+for(let z of [-2.5,2.5]){const fin=new THREE.Mesh(new THREE.BoxGeometry(4, .45, .6),metal);fin.position.set(-7,.3,z);g.add(fin)}
+const prop=new THREE.Mesh(new THREE.TorusGeometry(1.7,.22,8,24),dark);prop.position.x=-8.1;prop.rotation.y=Math.PI/2;g.add(prop);
+for(let z of [-.9,.9]){const lamp=new THREE.Mesh(new THREE.SphereGeometry(.38,12,12),glow);lamp.position.set(8,.1,z);g.add(lamp)}
+g.scale.setScalar(scale);return g}
+const playerSub=makeSub(0x526d7a,1.4);playerSub.position.set(0,-18,18);scene.add(playerSub);
+const enemies=[];const projectiles=[];const escorts=[];
+function spawnEnemy(){const sub=makeSub(0x8a5145,.95);const a=Math.random()*Math.PI*2,d=100+Math.random()*180;sub.position.set(Math.sin(a)*d,-12-Math.random()*35,-Math.cos(a)*d-80);scene.add(sub);enemies.push({mesh:sub,hp:3,cd:0,phase:Math.random()*8})}
+function makeShot(){const m=new THREE.Mesh(new THREE.SphereGeometry(.7,12,12),new THREE.MeshBasicMaterial({color:0x8ff4ff}));m.position.copy(camera.position);m.position.add(camera.getWorldDirection(new THREE.Vector3()).multiplyScalar(5));scene.add(m);projectiles.push({mesh:m,dir:camera.getWorldDirection(new THREE.Vector3()),life:2.5})}
+let active=false,paused=false,hull=100,energy=100,reactor=197,kills=0,territories=1,escortsCalled=false,shotCd=0,clock=new THREE.Clock(),yaw=0,pitch=0,velocity=new THREE.Vector3(),keys={},messageTimer=0,touchFiring=false;
+function say(t){document.getElementById('message').textContent=t;messageTimer=3.5}
+function updateUI(){const set=(id,v)=>document.getElementById(id).textContent=v;set('hullTxt',Math.round(hull)+'%');document.getElementById('hullBar').style.width=hull+'%';set('energyTxt',Math.round(energy)+'%');document.getElementById('energyBar').style.width=energy+'%';set('timer',String(Math.floor(reactor/60)).padStart(2,'0')+':'+String(Math.floor(reactor%60)).padStart(2,'0'));document.getElementById('reactorBar').style.width=reactor/197*100+'%';set('kills',String(kills).padStart(2,'0'));set('territories',String(territories).padStart(2,'0')+' / 09');set('escorts',escortsCalled?'02 ACTIVE':kills>=3?'READY':'LOCKED');}
+function cool(){if(!active)return;reactor=197;energy=Math.min(100,energy+20);say('Reaktor-Kühlzyklus abgeschlossen. Energie stabil.')}
+function callEscorts(){if(kills>=3&&!escortsCalled){escortsCalled=true;for(let i=0;i<2;i++){const s=makeSub(0x39b6c8,.55);s.position.set(i?8:-8,-17,25+i*5);scene.add(s);escorts.push(s)}say('Zwei Begleit-U-Boote sind eingetroffen. Eskorte aktiv.')}else if(kills<3)say('Begleiter benötigen mindestens 3 Abschüsse.')}
+document.getElementById('start').onclick=()=>{active=true;document.getElementById('overlay').style.display='none';for(let i=0;i<5;i++)spawnEnemy();say('Einsatz gestartet. Feindliche Kontakte voraus.');renderer.domElement.requestPointerLock?.()};
+document.addEventListener('keydown',e=>{keys[e.key.toLowerCase()]=true;if(e.key.toLowerCase()==='e')cool();if(e.key.toLowerCase()==='q')callEscorts();if(e.code==='Space'){e.preventDefault();fire()}if(e.key==='Escape'&&active){paused=!paused;say(paused?'Pause':'Einsatz fortgesetzt')}});
+// Touch-Steuerung: linker Joystick bewegt, rechts ziehen dreht die Kamera.
+const stickBase=document.getElementById('stickBase'),stickKnob=document.getElementById('stickKnob'),lookZone=document.getElementById('lookZone');
+let stickPointer=null,lookPointer=null,lookX=0,lookY=0;
+function resetStick(){keys.w=keys.s=keys.a=keys.d=false;stickKnob.style.transform='translate(0px,0px)';stickPointer=null}
+function moveStick(e){const r=stickBase.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2;let dx=e.clientX-cx,dy=e.clientY-cy;const max=37,len=Math.hypot(dx,dy);if(len>max){dx=dx/len*max;dy=dy/len*max}stickKnob.style.transform=`translate(${dx}px,${dy}px)`;keys.a=dx< -11;keys.d=dx>11;keys.w=dy< -11;keys.s=dy>11}
+stickBase.addEventListener('pointerdown',e=>{e.preventDefault();stickPointer=e.pointerId;stickBase.setPointerCapture(e.pointerId);moveStick(e)});
+stickBase.addEventListener('pointermove',e=>{if(e.pointerId===stickPointer)moveStick(e)});
+stickBase.addEventListener('pointerup',resetStick);stickBase.addEventListener('pointercancel',resetStick);
+lookZone.addEventListener('pointerdown',e=>{e.preventDefault();lookPointer=e.pointerId;lookX=e.clientX;lookY=e.clientY;lookZone.setPointerCapture(e.pointerId)});
+lookZone.addEventListener('pointermove',e=>{if(e.pointerId!==lookPointer||!active||paused)return;e.preventDefault();yaw-=(e.clientX-lookX)*.006;pitch-=(e.clientY-lookY)*.005;pitch=Math.max(-1.15,Math.min(1.15,pitch));camera.rotation.set(pitch,yaw,0,'YXZ');lookX=e.clientX;lookY=e.clientY});
+function endLook(e){if(e.pointerId===lookPointer)lookPointer=null}
+lookZone.addEventListener('pointerup',endLook);lookZone.addEventListener('pointercancel',endLook);
+const fireBtn=document.getElementById('fireBtn');
+fireBtn.addEventListener('pointerdown',e=>{e.preventDefault();touchFiring=true;fireBtn.setPointerCapture(e.pointerId);fire()});
+function stopFire(){touchFiring=false}
+fireBtn.addEventListener('pointerup',stopFire);fireBtn.addEventListener('pointercancel',stopFire);fireBtn.addEventListener('lostpointercapture',stopFire);
+document.getElementById('coolBtn').addEventListener('pointerdown',e=>{e.preventDefault();cool()});
+document.getElementById('escortBtn').addEventListener('pointerdown',e=>{e.preventDefault();callEscorts()});
+document.getElementById('pauseBtn').addEventListener('pointerdown',e=>{e.preventDefault();if(active){paused=!paused;say(paused?'Pause':'Einsatz fortgesetzt')}});
+document.addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
+document.addEventListener('mousemove',e=>{if(document.pointerLockElement===renderer.domElement&&active&&!paused){yaw-=e.movementX*.0022;pitch-=e.movementY*.0018;pitch=Math.max(-1.15,Math.min(1.15,pitch));camera.rotation.set(pitch,yaw,0,'YXZ')}});
+renderer.domElement.addEventListener('click',()=>{if(active&&!paused&&document.pointerLockElement!==renderer.domElement)renderer.domElement.requestPointerLock?.();else fire()});
+function fire(){if(!active||paused||shotCd>0||energy<2)return;shotCd=.35;energy-=2;makeShot()}
+const map=document.getElementById('map'),mctx=map.getContext('2d');
+function drawMap(){mctx.fillStyle='#061521';mctx.fillRect(0,0,220,160);for(let i=0;i<9;i++){let x=7+(i%3)*71,y=6+Math.floor(i/3)*51;mctx.fillStyle=i<territories?'#23634e':'#17384a';mctx.fillRect(x,y,66,46);mctx.strokeStyle='#4b8192';mctx.strokeRect(x,y,66,46);mctx.fillStyle='#c9e8f3';mctx.font='10px sans-serif';mctx.fillText('S'+(i+1),x+5,y+13)}mctx.fillStyle='#71edff';mctx.beginPath();mctx.arc(110,80,4,0,7);mctx.fill();mctx.fillStyle='#f39a72';enemies.forEach(e=>{let p=e.mesh.position;mctx.beginPath();mctx.arc(110+p.x*.18,80+p.z*.18,3,0,7);mctx.fill()})}
+function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.04);if(active&&!paused){reactor-=dt;shotCd-=dt;if(reactor<=0){reactor=197;hull=Math.max(0,hull-20);energy=Math.max(0,energy-25);say('WARNUNG: Kühlung verpasst! Reaktor beschädigt.')}
+if(touchFiring)fire();const forward=new THREE.Vector3(-Math.sin(yaw),0,-Math.cos(yaw)),right=new THREE.Vector3(Math.cos(yaw),0,-Math.sin(yaw));let move=new THREE.Vector3();if(keys.w)move.add(forward);if(keys.s)move.sub(forward);if(keys.d)move.add(right);if(keys.a)move.sub(right);if(move.lengthSq())move.normalize();velocity.lerp(move.multiplyScalar(24),dt*2.2);camera.position.addScaledVector(velocity,dt);camera.position.y=2.1+(keys.shift?.7:0)+Math.sin(performance.now()*.0015)*.045;playerSub.position.set(camera.position.x,-18,camera.position.z+38);playerSub.rotation.y=yaw;
+enemies.forEach(e=>{e.phase+=dt;e.mesh.position.x+=Math.sin(e.phase*.45)*dt*2.2;e.mesh.position.z+=Math.cos(e.phase*.35)*dt*2.2;e.mesh.lookAt(camera.position);e.cd-=dt;if(e.cd<0&&e.mesh.position.distanceTo(camera.position)<170){e.cd=4.2;if(Math.random()<.45){hull=Math.max(0,hull-4);say('Kontaktbeschuss! Rumpfintegrität sinkt.')}}});
+projectiles.forEach(p=>{p.mesh.position.addScaledVector(p.dir,dt*150);p.life-=dt;for(let i=enemies.length-1;i>=0;i--){let e=enemies[i];if(p.mesh.position.distanceTo(e.mesh.position)<9){p.life=0;e.hp--;if(e.hp<=0){scene.remove(e.mesh);enemies.splice(i,1);kills++;if(kills%2===0){territories=Math.min(9,territories+1);say('Kontakt neutralisiert. Territorium gesichert.')}else say('Feindlicher Kontakt neutralisiert.')}break}}});for(let i=projectiles.length-1;i>=0;i--)if(projectiles[i].life<=0){scene.remove(projectiles[i].mesh);projectiles.splice(i,1)}
+if(enemies.length<5&&Math.random()<dt*.13)spawnEnemy();escorts.forEach((s,i)=>{let a=performance.now()*.0005+i*Math.PI;s.position.set(camera.position.x+Math.sin(a)*10,-17,camera.position.z+25+Math.cos(a)*10);s.lookAt(camera.position.x,-17,camera.position.z-30)});
+if(hull<=0){active=false;document.getElementById('overlay').style.display='grid';document.querySelector('.modal h1').textContent='VESSEL LOST';document.querySelector('.modal p').innerHTML='Dein Haupt-U-Boot ist kampfunfähig.<br>Starte eine neue Runde, um erneut abzutauchen.';document.getElementById('start').textContent='REDEPLOY'}
+if(messageTimer>0)messageTimer-=dt;else document.getElementById('message').textContent='Tiefsee-Sonar aktiv · Halte den Reaktor stabil.';updateUI();drawMap()}
+renderer.render(scene,camera)}
+animate();
+addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,2))});
+</script></body></html>
